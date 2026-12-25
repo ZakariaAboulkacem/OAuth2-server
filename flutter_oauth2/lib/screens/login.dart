@@ -227,44 +227,62 @@ class _StatefulLoginWidget extends State<StatefulLoginWidget> {
                       } else {
                         if (_loginFormKey.currentState!.validate()) {
                           _loginFormKey.currentState!.save();
-                          EasyLoading.show();
-                          var res = await authService.login(
-                              _emailController.text, _passwordController.text);
-                          switch (res!.statusCode) {
-                            case 200:
-                              EasyLoading.dismiss();
-                              var data = jsonDecode(res.body);
-                              print("------------------------------------------");
-                              print("ACCESS TOKEN: ${data['access_token']}");
-                              print("REFRESH TOKEN: ${data['refresh_token']}");
-                              print("------------------------------------------");
-                              await storage.write(
-                                  key: "token", value: data['access_token']);
-                              await storage.write(
-                                  key: "refresh_token",
-                                  value: data['refresh_token']);
-                              if (!context.mounted) return;
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                Navigator.pushReplacement(context,
-                                    SlideRightRoute(page: const BMIScreen()));
-                              });
-                              break;
-                            case 401:
+                          try {
+                            EasyLoading.show();
+                            var res = await authService.login(
+                                _emailController.text, _passwordController.text);
+                            
+                            if (res == null) {
                               EasyLoading.dismiss();
                               if (!context.mounted) return;
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(const SnackBar(
-                                content: Text("Wrong email or password!"),
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                                content: Text("No response from server!"),
                               ));
-                              break;
-                            default:
-                              EasyLoading.dismiss();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(const SnackBar(
-                                content: Text("Wrong email or password!"),
-                              ));
-                              break;
+                              return;
+                            }
+
+                            switch (res.statusCode) {
+                              case 200:
+                                EasyLoading.dismiss();
+                                var data = jsonDecode(res.body);
+                                print("------------------------------------------");
+                                print("ACCESS TOKEN: ${data['access_token']}");
+                                print("REFRESH TOKEN: ${data['refresh_token']}");
+                                print("------------------------------------------");
+                                await storage.write(
+                                    key: "token", value: data['access_token']);
+                                await storage.write(
+                                    key: "refresh_token",
+                                    value: data['refresh_token']);
+                                if (!context.mounted) return;
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  Navigator.pushReplacement(context,
+                                      SlideRightRoute(page: const BMIScreen()));
+                                });
+                                break;
+                              case 401:
+                                EasyLoading.dismiss();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(const SnackBar(
+                                  content: Text("Wrong email or password!"),
+                                ));
+                                break;
+                              default:
+                                EasyLoading.dismiss();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(const SnackBar(
+                                  content: Text("Wrong email or password!"),
+                                ));
+                                break;
+                            }
+                          } catch (e) {
+                            EasyLoading.dismiss();
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text("Connection error: $e"),
+                            ));
                           }
                         }
                       }

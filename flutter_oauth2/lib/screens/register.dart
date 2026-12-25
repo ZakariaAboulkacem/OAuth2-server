@@ -249,48 +249,66 @@ class _StatefulRegisterWidget extends State<StatefulRegisterWidget> {
                     onPressed: () async {
                       if (_registerFormKey.currentState!.validate()) {
                         _registerFormKey.currentState!.save();
-                        EasyLoading.show();
-                        var res = await authService.register(
-                            _emailController.text,
-                            _passwordController.text,
-                            _nameController.text);
-                        switch (res!.statusCode) {
-                          case 200:
-                          case 201:
+                        try {
+                          EasyLoading.show();
+                          var res = await authService.register(
+                              _emailController.text,
+                              _passwordController.text,
+                              _nameController.text);
+                          
+                          if (res == null) {
                             EasyLoading.dismiss();
                             if (!context.mounted) return;
-                            Navigator.push(
-                                context,
-                                SlideRightRoute(
-                                    page: const LoginScreen(
-                                  errMsg: 'Registered Successfully',
-                                )));
-                            break;
-                          case 400:
-                          case 409:
-                            EasyLoading.dismiss();
-                            var data = jsonDecode(res.body);
-                            if (!context.mounted) return;
-                            if (data["error"] != null) {
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(SnackBar(
-                                content: Text(data["error"].toString()),
-                              ));
-                            } else {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                              content: Text("No response from server!"),
+                            ));
+                            return;
+                          }
+
+                          switch (res.statusCode) {
+                            case 200:
+                            case 201:
+                              EasyLoading.dismiss();
+                              if (!context.mounted) return;
+                              Navigator.push(
+                                  context,
+                                  SlideRightRoute(
+                                      page: const LoginScreen(
+                                    errMsg: 'Registered Successfully',
+                                  )));
+                              break;
+                            case 400:
+                            case 409:
+                              EasyLoading.dismiss();
+                              var data = jsonDecode(res.body);
+                              if (!context.mounted) return;
+                              if (data["error"] != null) {
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(SnackBar(
+                                  content: Text(data["error"].toString()),
+                                ));
+                              } else {
+                                ScaffoldMessenger.of(context)
+                                    .showSnackBar(const SnackBar(
+                                  content: Text("Registration Failed"),
+                                ));
+                              }
+                              break;
+                            default:
+                              EasyLoading.dismiss();
+                              if (!context.mounted) return;
                               ScaffoldMessenger.of(context)
                                   .showSnackBar(const SnackBar(
                                 content: Text("Registration Failed"),
                               ));
-                            }
-                            break;
-                          default:
-                            EasyLoading.dismiss();
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(const SnackBar(
-                              content: Text("Registration Failed"),
-                            ));
-                            break;
+                              break;
+                          }
+                        } catch (e) {
+                          EasyLoading.dismiss();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text("Connection error: $e"),
+                          ));
                         }
                       }
                     },
